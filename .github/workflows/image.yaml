@@ -32,7 +32,11 @@ jobs:
           docker build -t "$IMAGE:latest" \
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
             --label "org.opencontainers.image.version=$version" .
-      - run: ./test/run.sh "$IMAGE:latest"
+      - name: Test
+        run: |
+          ./test/run.sh "$IMAGE:latest" & run=$!
+          ./test/window.sh "$IMAGE:latest" & window=$!
+          wait $run && wait $window
       - name: Publish
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         run: |

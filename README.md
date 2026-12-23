@@ -1,9 +1,10 @@
 # docker-camoucat
 
-[camofox-browser](https://github.com/jo-inc/camofox-browser), a browser driven over HTTP, with two changes from its own image:
+[camofox-browser](https://github.com/jo-inc/camofox-browser), a browser driven over HTTP, with three changes from its own image:
 
 - **The latest browser.** [Camoucat](https://github.com/daijro/camoucat), the new name of Camoufox, betas included.
 - **Paste works in its screen.** The VNC server of the original does not hand the clipboard over to the browser.
+- **Its health probe stays out of the way.** The original opens a window over yours after two minutes without a page load, with a session of its own.
 
 ```bash
 docker run -d --name camoucat --shm-size 1g -p 127.0.0.1:9377:9377 -p 127.0.0.1:6080:6080 -e ENABLE_VNC=1 -e VNC_BIND=0.0.0.0 -v camoucat:/root/.camofox ghcr.io/aslafy-z/docker-camoucat
@@ -40,5 +41,5 @@ Only the Linux profile is supported: the fonts of the macOS and Windows ones are
 ## Development
 
 ```bash
-docker build -t camoucat . && ./test/run.sh camoucat
+docker build -t camoucat . && ./test/run.sh camoucat && ./test/window.sh camoucat
 ```
