@@ -27,9 +27,11 @@ The API and the other settings are those of [camofox-browser](https://github.com
 | Tag | Holds |
 | --- | --- |
 | `latest` | The last build |
-| `159.0-beta.52-camofox-1.19.0` | One version of Camoucat and one of camofox-browser |
+| `159.0-beta.52` | A version of Camoucat. The commit it was built from is tagged `v159.0-beta.52` |
 
-Images are for amd64. Every day, a workflow looks for new versions of both, tests an image with them, publishes it and commits the versions to the `Dockerfile`.
+A tag moves when the same version is built again, after an update of camofox-browser or of this repository: pin the digest to stay on one build.
+
+Images are for amd64. Renovate opens a pull request for each new version of either, and merges it once the image it gives passes its test. The merge publishes the image.
 
 ## Limits
 
@@ -40,5 +42,3 @@ Only the Linux profile is supported: the fonts of the macOS and Windows ones are
 ```bash
 docker build -t camoucat . && ./test/run.sh camoucat
 ```
-
-`./update.sh` writes the latest versions in the `Dockerfile`.

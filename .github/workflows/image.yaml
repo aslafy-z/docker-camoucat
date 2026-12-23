@@ -3,10 +3,8 @@ name: image
 on:
   push:
     branches: [main]
-    paths-ignore: ["**.md"]
+    paths-ignore: ["**.md", renovate.json]
   pull_request:
-  schedule:
-    - cron: "17 5 * * *"
   workflow_dispatch:
 
 permissions:
@@ -27,38 +25,21 @@ jobs:
       IMAGE: ghcr.io/${{ github.repository }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Look for new versions
-        id: versions
-        run: |
-          if [ "$GITHUB_EVENT_NAME" = schedule ] || [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then ./update.sh; fi
-          value() { sed -nE "s/^ARG $1=(.*)/\1/p" Dockerfile; }
-          version="$(value CAMOUCAT_VERSION)-camofox-$(value CAMOFOX_VERSION)"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          if [ "$GITHUB_EVENT_NAME" = schedule ] && git diff --quiet; then build=false; else build=true; fi
-          echo "build=$build" >> "$GITHUB_OUTPUT"
       - name: Build
-        if: steps.versions.outputs.build == 'true'
         run: |
+          version=$(sed -nE 's/^ARG CAMOUCAT_VERSION=(.*)/\1/p' Dockerfile)
+          echo "VERSION=$version" >> "$GITHUB_ENV"
           docker build -t "$IMAGE:latest" \
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
-            --label "org.opencontainers.image.version=$VERSION" .
-        env:
-          VERSION: ${{ steps.versions.outputs.version }}
-      - name: Test
-        if: steps.versions.outputs.build == 'true'
-        run: ./test/run.sh "$IMAGE:latest"
+            --label "org.opencontainers.image.version=$version" .
+      - run: ./test/run.sh "$IMAGE:latest"
       - name: Publish
-        if: steps.versions.outputs.build == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         run: |
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker tag "$IMAGE:latest" "$IMAGE:$VERSION"
           docker push "$IMAGE:$VERSION"
           docker push "$IMAGE:latest"
-          if ! git diff --quiet; then
-            git config user.name 'github-actions[bot]'
-            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-            git commit -am "chore(deps): $VERSION"
-            git push
-          fi
-        env:
-          VERSION: ${{ steps.versions.outputs.version }}
+          # Follows the image when the same version is built again.
+          git tag -f "v$VERSION"
+          git push -f origin "refs/tags/v$VERSION"

@@ -1,8 +1,8 @@
 # camofox-browser with the latest build of its browser, and with paste in its
-# screen. The browser is Camoucat, the new name of Camoufox. update.sh writes
-# the three versions below.
-ARG CAMOFOX_VERSION=1.19.0
-FROM ghcr.io/jo-inc/camofox-browser:${CAMOFOX_VERSION}
+# screen. The browser is Camoucat, the new name of Camoufox.
+FROM ghcr.io/jo-inc/camofox-browser:1.19.0@sha256:49f8e02f9fb0e191b406845482745efc72f835db06789e3a34e77a6ff1497046
+
+# Renovate updates these two lines together: renovate.json.
 ARG CAMOUCAT_VERSION=159.0-beta.52
 ARG CAMOUCAT_SHA256=182a155bdab91dde5fc09274a16dcbb252533820a60449ae6fde366893c98dcf
 

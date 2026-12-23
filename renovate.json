@@ -1,0 +1,26 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "automerge": true,
+  "platformAutomerge": false,
+  "customDatasources": {
+    "camoucat": {
+      "description": "Versions of Camoucat, with the checksum of the file for Linux on amd64",
+      "defaultRegistryUrlTemplate": "https://api.github.com/repos/daijro/camoucat/releases?per_page=50",
+      "transformTemplates": [
+        "{\"releases\": [$[$count(assets[name ~> /^camoucat-.*-lin\\.x86_64\\.zip$/ and $exists(digest)]) = 1].{\"version\": $substringAfter(tag_name, \"v\"), \"releaseTimestamp\": published_at, \"digest\": $substringAfter(assets[name ~> /^camoucat-.*-lin\\.x86_64\\.zip$/].digest, \"sha256:\")}]}"
+      ]
+    }
+  },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^Dockerfile$/"],
+      "matchStrings": ["ARG CAMOUCAT_VERSION=(?<currentValue>\\S+)\\nARG CAMOUCAT_SHA256=(?<currentDigest>[0-9a-f]{64})"],
+      "depNameTemplate": "daijro/camoucat",
+      "packageNameTemplate": "daijro/camoucat",
+      "datasourceTemplate": "custom.camoucat",
+      "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)(\\.(?<patch>\\d+))?-beta\\.(?<build>\\d+)$"
+    }
+  ]
+}
