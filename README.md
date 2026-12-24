@@ -1,9 +1,10 @@
 # docker-camoucat
 
-[camofox-browser](https://github.com/jo-inc/camofox-browser), a browser driven over HTTP, with three changes from its own image:
+[camofox-browser](https://github.com/jo-inc/camofox-browser), a browser driven over HTTP, with four changes from its own image:
 
 - **The latest browser.** [Camoucat](https://github.com/daijro/camoucat), the new name of Camoufox, betas included.
 - **Paste works in its screen.** The VNC server of the original does not hand the clipboard over to the browser.
+- **Its screen is the window.** The original shows a fixed display, which cuts large windows and leaves black around small ones.
 - **Its health probe stays out of the way.** The original opens a window over yours after two minutes without a page load, with a session of its own.
 
 ```bash

@@ -22,6 +22,9 @@ RUN cd /root/.cache/camoufox && find . -mindepth 1 -delete \
   && ln -s camoucat-bin camoufox-bin \
   && printf '{"version":"%s","release":"%s"}\n' "${CAMOUCAT_VERSION%%-*}" "${CAMOUCAT_VERSION#*-}" > version.json
 
+# start.sh cuts the screen down to the window.
+ENV VNC_RESOLUTION=3840x2160
+
 COPY health-probe.js /app/lib/health-probe.js
 COPY start.sh /start.sh
 ENTRYPOINT ["sh", "/start.sh"]

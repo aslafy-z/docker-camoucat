@@ -24,10 +24,13 @@ echo "ok: $agent"
 evaluate 'document.body.innerHTML = "<input id=p style=position:fixed;inset:0;width:100vw;height:100vh>"; 1' >/dev/null
 retry screen
 sleep 2
-docker exec -i "$id" python3 - 'pasted #1' < paste.py
+shown=$(docker exec -i "$id" python3 - 'pasted #1' < paste.py)
 pasted=$(evaluate 'document.getElementById("p").value')
 [ "$pasted" = 'pasted #1' ] || { echo "paste gave: $pasted" >&2; exit 1; }
 echo "ok: paste"
+window=$(evaluate '`${outerWidth}x${outerHeight}`')
+[ "$shown" = "$window" ] || { echo "the screen is $shown, the window $window" >&2; exit 1; }
+echo "ok: the screen is the window, $window"
 
 docker stop -t 60 "$id" >/dev/null
 docker logs "$id" 2>&1 | grep -q 'storage state persisted' || { echo "the session was not saved" >&2; exit 1; }

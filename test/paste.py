@@ -37,6 +37,7 @@ if read(4) != bytes(4):
     sys.exit("the VNC server refused the connection")
 s.sendall(b"\x01")  # Shared.
 width, height = struct.unpack(">HH", read(4))
+print(f"{width}x{height}")
 read(16)
 read(struct.unpack(">I", read(4))[0])
 
