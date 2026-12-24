@@ -28,4 +28,6 @@ if [ "${ENABLE_VNC:-0}" = 1 ]; then
 fi
 # In place of this shell, so that it gets the signal to stop and saves the
 # session of the account.
-exec node --max-old-space-size=128 server.js
+# tini reaps the VNC server that ends with the browser: until then, its watcher
+# takes it for a live one and starts no other.
+exec tini -- node --max-old-space-size=128 server.js

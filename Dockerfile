@@ -7,7 +7,7 @@ ARG CAMOUCAT_VERSION=159.0-beta.52
 ARG CAMOUCAT_SHA256=182a155bdab91dde5fc09274a16dcbb252533820a60449ae6fde366893c98dcf
 
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends autocutsel \
+  && apt-get install -y --no-install-recommends autocutsel tini \
   && rm -rf /var/lib/apt/lists/*
 
 # camofox-browser looks for the old name of the browser, and for the version
