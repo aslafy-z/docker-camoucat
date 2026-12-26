@@ -1,0 +1,118 @@
+diff --git a/src/openapi/spec.ts b/src/openapi/spec.ts
+index cee5e7f..dbda97a 100644
+--- a/src/openapi/spec.ts
++++ b/src/openapi/spec.ts
+@@ -347,7 +347,7 @@ export function buildOpenapiSpec(serverUrl = '.'): OpenAPIV3_1.Document {
+ 		'/tabs/{tabId}/click': {
+ 			post: {
+ 				summary: 'Click element',
+-				description: 'Click an element by ref or selector. Either ref or selector is required.',
++				description: 'Click an element by ref or selector, or click a page coordinate with a trusted mouse sequence. One of ref, selector, or coordinates is required.',
+ 				tags: ['Core'],
+ 				security: [{ bearerAuth: [] }],
+ 				parameters: [
+@@ -368,11 +368,20 @@ export function buildOpenapiSpec(serverUrl = '.'): OpenAPIV3_1.Document {
+ 									userId: { type: 'string' },
+ 									ref: { type: 'string' },
+ 									selector: { type: 'string' },
++									coordinates: {
++										type: 'object',
++										properties: {
++											x: { type: 'number' },
++											y: { type: 'number' },
++										},
++										required: ['x', 'y'],
++									},
+ 								},
+ 								required: ['userId'],
+ 								anyOf: [
+ 									{ required: ['ref'] },
+ 									{ required: ['selector'] },
++									{ required: ['coordinates'] },
+ 								],
+ 							},
+ 						},
+diff --git a/src/routes/core.ts b/src/routes/core.ts
+index c26ef11..50d20b2 100644
+--- a/src/routes/core.ts
++++ b/src/routes/core.ts
+@@ -844,21 +844,36 @@ router.post('/tabs/:tabId/wait', async (req: Request<{ tabId: string }, unknown,
+ });
+ 
+ // Click
+-router.post('/tabs/:tabId/click', async (req: Request<{ tabId: string }, unknown, { userId?: unknown; ref?: string; selector?: string }>, res: Response) => {
++router.post('/tabs/:tabId/click', async (req: Request<{ tabId: string }, unknown, { userId?: unknown; ref?: string; selector?: string; coordinates?: { x?: unknown; y?: unknown } }>, res: Response) => {
+ 	const tabId = req.params.tabId;
+ 	try {
+ 		if (CONFIG.apiKey && !isAuthorizedWithApiKey(req, CONFIG.apiKey)) {
+ 			return res.status(403).json({ error: 'Forbidden' });
+ 		}
+ 
+-		const { userId, ref, selector } = req.body;
++		const { userId, ref, selector, coordinates } = req.body;
+ 		if (!userId) return res.status(400).json({ error: 'userId required' });
++		let point: { x: number; y: number } | undefined;
++		if (coordinates) {
++			if (
++				typeof coordinates !== 'object' ||
++				typeof coordinates.x !== 'number' ||
++				typeof coordinates.y !== 'number' ||
++				!Number.isFinite(coordinates.x) ||
++				!Number.isFinite(coordinates.y) ||
++				coordinates.x < 0 ||
++				coordinates.y < 0
++			) {
++				return res.status(400).json({ error: 'coordinates must include non-negative numeric x and y' });
++			}
++			point = { x: coordinates.x, y: coordinates.y };
++		}
+ 		const found = findTabById(tabId, userId);
+ 		if (!found) return res.status(404).json({ error: 'Tab not found' });
+ 		const { tabState } = found;
+ 		tabState.toolCalls++;
+ 		const result = await withUserLimit(String(userId), CONFIG.maxConcurrentPerUser, () =>
+-			withTimeout(clickTab(tabId, tabState, { ref, selector }), CONFIG.handlerTimeoutMs, 'click'),
++			withTimeout(clickTab(tabId, tabState, { ref, selector, coordinates: point }), CONFIG.handlerTimeoutMs, 'click'),
+ 		);
+ 		const responseObj: Record<string, unknown> = { ...result };
+ 		const recentDownloads = getRecentDownloads(tabId, 2000);
+diff --git a/src/services/tab.ts b/src/services/tab.ts
+index 8a75b76..13dd56d 100644
+--- a/src/services/tab.ts
++++ b/src/services/tab.ts
+@@ -1400,10 +1400,15 @@ export function buildSnapshotPayload(
+ 	};
+ }
+ 
+-export async function clickTab(tabId: string, tabState: TabState, params: { ref?: string; selector?: string }): Promise<{ ok: true; url: string }>{
+-	const { ref, selector } = params;
+-	if (!ref && !selector) {
+-		const err = new Error('ref or selector required');
++export async function clickTab(tabId: string, tabState: TabState, params: { ref?: string; selector?: string; coordinates?: { x: number; y: number } }): Promise<{ ok: true; url: string }>{
++	const { ref, selector, coordinates } = params;
++	if (!ref && !selector && !coordinates) {
++		const err = new Error('ref, selector, or coordinates required');
++		(err as Error & { statusCode?: number }).statusCode = 400;
++		throw err;
++	}
++	if (coordinates && (!Number.isFinite(coordinates.x) || !Number.isFinite(coordinates.y) || coordinates.x < 0 || coordinates.y < 0)) {
++		const err = new Error('coordinates x and y must be non-negative finite numbers');
+ 		(err as Error & { statusCode?: number }).statusCode = 400;
+ 		throw err;
+ 	}
+@@ -1452,7 +1457,14 @@ export async function clickTab(tabId: string, tabState: TabState, params: { ref?
+ 			};
+ 
+ 			await withBlockedNavigationTracking(tabState.page, async () => {
+-				if (ref) {
++				if (coordinates) {
++					await tabState.page.mouse.move(coordinates.x, coordinates.y);
++					await tabState.page.waitForTimeout(50);
++					await tabState.page.mouse.down();
++					await tabState.page.waitForTimeout(50);
++					await tabState.page.mouse.up();
++					log('info', 'mouse sequence dispatched', { x: coordinates.x.toFixed(0), y: coordinates.y.toFixed(0) });
++				} else if (ref) {
+ 					const locator = await refToLocator(tabState.page, ref, tabState.refs);
+ 					if (!locator) {
+ 						const maxRef = tabState.refs.size > 0 ? `e${tabState.refs.size}` : 'none';
