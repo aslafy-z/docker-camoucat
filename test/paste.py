@@ -1,4 +1,4 @@
-"""Sends a text to the clipboard of the local VNC server, clicks in the middle
+"""Sends a text to the clipboard of the VNC server on a local port, clicks in the middle
 of the screen and presses Ctrl+V."""
 import socket
 import struct
@@ -6,7 +6,7 @@ import sys
 import time
 
 CTRL, V = 0xFFE3, 0x76
-s = socket.create_connection(("127.0.0.1", 5900), 5)
+s = socket.create_connection(("127.0.0.1", int(sys.argv[2])), 5)
 
 
 def read(n):
