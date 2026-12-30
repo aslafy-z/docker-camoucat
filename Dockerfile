@@ -1,6 +1,6 @@
 # camofox-browser with the latest build of its browser, and with paste in its
 # screen. The browser is Camoucat, the new name of Camoufox.
-FROM ghcr.io/jo-inc/camofox-browser:1.19.0@sha256:49f8e02f9fb0e191b406845482745efc72f835db06789e3a34e77a6ff1497046
+FROM ghcr.io/jo-inc/camofox-browser:1.20.0@sha256:419a8b16522e2d043a2f55e49795b7119ccf4b1697840fc8189032a316a19b58
 
 # Renovate updates these two lines together: renovate.json.
 ARG CAMOUCAT_VERSION=159.0-beta.54
