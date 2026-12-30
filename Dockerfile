@@ -39,6 +39,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 	libasound2 libdrm2 libgbm1 libxcomposite1 libxcursor1 libxdamage1 libxfixes3 \
 	libxi6 libxrandr2 libxrender1 libxss1 libxtst6 libnss3 libnspr4 libatk1.0-0 \
 	libatk-bridge2.0-0 libcups2 libpango-1.0-0 libpangocairo-1.0-0 \
+	libgl1 libegl1 libgles2 libglx-mesa0 libegl-mesa0 libgl1-mesa-dri \
 	libxkbcommon0 libxshmfence1 fonts-freefont-ttf fonts-liberation fonts-noto \
 	fonts-noto-color-emoji fontconfig ca-certificates curl python3 git make g++ \
 	unzip \
@@ -82,6 +83,7 @@ ENV PORT=9377
 ENV CAMOFOX_PORT=9377
 ENV CAMOFOX_HOST=0.0.0.0
 ENV NODE_ENV=production
+ENV LIBGL_ALWAYS_SOFTWARE=1
 
 VOLUME /home/node/.camofox
 
