@@ -1,6 +1,13 @@
 #!/bin/sh
 # Each browser that has a screen gets a display of its own, which comes and goes
 # with it: one watcher per display.
+# A null sink gives the browser a stereo audio device at 48 kHz: without one,
+# Turnstile withholds its token in a container.
+mkdir -p /tmp/pulse
+pulseaudio -n --daemonize=yes --exit-idle-time=-1 \
+  --load="module-native-protocol-unix auth-anonymous=1 socket=/tmp/pulse/native" \
+  --load="module-null-sink sink_name=dummy rate=48000 channels=2" 2>/dev/null || true
+
 watch_display() {
   export DISPLAY=":$1"
   # The VNC server only puts what is pasted in the old cut buffer of X, which

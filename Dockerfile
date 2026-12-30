@@ -35,7 +35,7 @@ RUN mkdir -p /home/node/.camofox/profiles /home/node/.camofox/downloads "$CAMOUF
 	&& chown -R node:node /home/node/.camofox /home/node/.cache
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-	autocutsel procps tini x11-utils xvfb x11vnc python3-websockify libgtk-3-0 libdbus-glib-1-2 libxt6 libx11-xcb1 \
+	autocutsel procps pulseaudio tini x11-utils xvfb x11vnc python3-websockify libgtk-3-0 libdbus-glib-1-2 libxt6 libx11-xcb1 \
 	libasound2 libdrm2 libgbm1 libxcomposite1 libxcursor1 libxdamage1 libxfixes3 \
 	libxi6 libxrandr2 libxrender1 libxss1 libxtst6 libnss3 libnspr4 libatk1.0-0 \
 	libatk-bridge2.0-0 libcups2 libpango-1.0-0 libpangocairo-1.0-0 \
@@ -44,6 +44,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 	fonts-noto-color-emoji fontconfig ca-certificates curl python3 git make g++ \
 	unzip \
 	&& rm -rf /var/lib/apt/lists/*
+RUN printf 'default-server = unix:/tmp/pulse/native\nautospawn = no\n' > /etc/pulse/client.conf
 
 RUN git clone --depth 1 https://github.com/novnc/noVNC.git /opt/noVNC \
 	&& rm -rf /opt/noVNC/.git
@@ -84,6 +85,10 @@ ENV CAMOFOX_PORT=9377
 ENV CAMOFOX_HOST=0.0.0.0
 ENV NODE_ENV=production
 ENV LIBGL_ALWAYS_SOFTWARE=1
+ENV GALLIUM_DRIVER=llvmpipe
+ENV MOZ_WEBGL_FORCE_EGL=1
+ENV MOZ_X11_EGL=1
+ENV PULSE_SERVER=unix:/tmp/pulse/native
 
 VOLUME /home/node/.camofox
 
