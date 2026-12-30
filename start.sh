@@ -1,33 +1,39 @@
 #!/bin/sh
-# The VNC server only puts what is pasted in the old cut buffer of X, which
-# browsers do not read: autocutsel copies it to the clipboard. It ends with the
-# display, which comes and goes with the browser.
-for selection in CLIPBOARD PRIMARY; do
-  while :; do
-    for socket in /tmp/.X11-unix/X*; do
-      [ -e "$socket" ] && DISPLAY=":${socket##*X}" autocutsel -selection "$selection"
-    done
-    sleep 1
-  done >/dev/null 2>&1 &
-done
-# The virtual display is larger than the window of any device: the screen shows
-# the window in front, and follows its size.
-if [ "${ENABLE_VNC:-0}" = 1 ]; then
+# Each browser that has a screen gets a display of its own, which comes and goes
+# with it: one watcher per display.
+watch_display() {
+  export DISPLAY=":$1"
+  # The VNC server only puts what is pasted in the old cut buffer of X, which
+  # browsers do not read: autocutsel copies it to the clipboard. Both end with
+  # the display.
+  autocutsel -selection CLIPBOARD &
+  autocutsel -selection PRIMARY &
+  # The screen shows the window in front, and follows its size.
   shown=
-  while sleep 1; do
-    server=$(pgrep -x x11vnc | head -1)
+  while sleep 1 && [ -e "/tmp/.X11-unix/X$1" ]; do
+    server=$(pgrep -f "^x11vnc -display $DISPLAY " | head -1)
     [ -n "$server" ] || continue
-    for socket in /tmp/.X11-unix/X*; do
-      display=":${socket##*X}"
-      size=$(xwininfo -display "$display" -root -children | sed -nE '/"Navigator"/{s/.* ([0-9]+x[0-9]+\+[0-9]+\+[0-9]+) .*/\1/p;q}')
-      if [ -n "$size" ] && [ "$shown" != "$server $size" ]; then
-        x11vnc -display "$display" -R "clip:$size" && shown="$server $size"
-      fi
-    done
-  done >/dev/null 2>&1 &
-fi
-# In place of this shell, so that it gets the signal to stop and saves the
-# session of the account.
-# tini reaps the VNC server that ends with the browser: until then, its watcher
-# takes it for a live one and starts no other.
-exec tini -- node --max-old-space-size=128 server.js
+    size=$(xwininfo -root -children | sed -nE '/"Navigator"/{s/.* ([0-9]+x[0-9]+\+[0-9]+\+[0-9]+) .*/\1/p;q}')
+    if [ -n "$size" ] && [ "$shown" != "$server $size" ]; then
+      x11vnc -display "$DISPLAY" -R "clip:$size" && shown="$server $size"
+    fi
+  done
+  wait
+}
+watched=" "
+while sleep 1; do
+  for socket in /tmp/.X11-unix/X*; do
+    [ -e "$socket" ] || continue
+    n=${socket##*X}
+    case $watched in *" $n:"*) continue ;; esac
+    watch_display "$n" &
+    watched="$watched$n:$! "
+  done
+  # A display that ended leaves its number free for another one.
+  for entry in $watched; do
+    kill -0 "${entry#*:}" || watched=$(echo "$watched" | sed "s/ $entry / /")
+  done
+done >/dev/null 2>&1 &
+# In place of this shell, so that it gets the signal to stop. tini reaps the
+# processes that each closed browser leaves behind, which Node does not.
+exec tini -- "$@"
