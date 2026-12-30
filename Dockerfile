@@ -3,8 +3,8 @@
 FROM ghcr.io/jo-inc/camofox-browser:1.19.0@sha256:49f8e02f9fb0e191b406845482745efc72f835db06789e3a34e77a6ff1497046
 
 # Renovate updates these two lines together: renovate.json.
-ARG CAMOUCAT_VERSION=159.0-beta.52
-ARG CAMOUCAT_SHA256=182a155bdab91dde5fc09274a16dcbb252533820a60449ae6fde366893c98dcf
+ARG CAMOUCAT_VERSION=159.0-beta.54
+ARG CAMOUCAT_SHA256=120c0be0073fb6918fd4af8b0c643cc43454146e39546c59b9b2ae41881e4336
 
 RUN apt-get update \
   && apt-get install -y --no-install-recommends autocutsel tini \
